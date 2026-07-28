@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>恭喜中奖！点击领取</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .container {
+    text-align: center;
+    padding: 40px;
+    color: white;
+  }
+  .prize {
+    font-size: 80px;
+    animation: bounce 1s infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+  }
+  h1 {
+    font-size: 32px;
+    margin: 20px 0;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  }
+  p {
+    font-size: 18px;
+    margin: 10px 0;
+    opacity: 0.9;
+  }
+  .btn {
+    margin-top: 30px;
+    padding: 15px 40px;
+    font-size: 20px;
+    background: #ff6b6b;
+    color: white;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  .warning {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    flex-direction: column;
+    color: #ff4444;
+    text-align: center;
+    padding: 20px;
+  }
+  .warning.show { display: flex; }
+  .warning-icon { font-size: 80px; animation: shake 0.3s infinite; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+  .warning-text {
+    font-size: 24px;
+    font-weight: bold;
+    margin-top: 20px;
+    line-height: 1.5;
+  }
+  .warning-sub {
+    font-size: 16px;
+    margin-top: 15px;
+    color: #ffaa00;
+  }
+  .scan-line {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 4px;
+    background: linear-gradient(90deg, transparent, #ff0000, transparent);
+    animation: scan 1s linear infinite;
+  }
+  @keyframes scan {
+    0% { top: 0; }
+    100% { top: 100%; }
+  }
+  .shake { animation: pageShake 0.1s infinite; }
+  @keyframes pageShake {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-5px, 5px); }
+    50% { transform: translate(5px, -5px); }
+    75% { transform: translate(-5px, -5px); }
+  }
+  .popup-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+  }
+  .popup-box {
+    background: white;
+    border-radius: 10px;
+    padding: 30px;
+    max-width: 300px;
+    text-align: center;
+    color: #333;
+    animation: popIn 0.3s ease-out;
+  }
+  @keyframes popIn {
+    0% { transform: scale(0); }
+    80% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+  .popup-box h2 {
+    color: #ff4444;
+    margin-bottom: 15px;
+    font-size: 20px;
+  }
+  .popup-box p {
+    color: #666;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+  .popup-box button {
+    padding: 10px 30px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .countdown {
+    font-size: 60px;
+    color: #ff0000;
+    font-weight: bold;
+    animation: flash 0.5s infinite;
+  }
+  @keyframes flash {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+</style>
+</head>
+<body>
+  <div class="container" id="mainContainer">
+    <div class="prize">🎉</div>
+    <h1>恭喜您中奖了！</h1>
+    <p>您已被随机选中</p>
+    <p>奖品：iPhone 16 Pro Max</p>
+    <p style="font-size:14px;opacity:0.7;">（请点击下方按钮领取）</p>
+    <button class="btn" onclick="startPrank()">🎁 立即领取</button>
+  </div>
+
+  <div class="warning" id="warning">
+    <div class="scan-line"></div>
+    <div class="warning-icon">⚠️</div>
+    <div class="warning-text" id="warningText">系统检测到异常！</div>
+    <div class="warning-sub" id="warningSub">正在扫描威胁...</div>
+  </div>
+
+<script>
+const prankMessages = [
+  { icon: '⚠️', title: '系统警告！', text: '检测到未知病毒正在入侵您的手机！' },
+  { icon: '🔴', title: '紧急警报！', text: '您的银行账户已被黑客锁定！' },
+  { icon: '💥', title: '危险！', text: '手机温度过高，即将爆炸！请立即关机！' },
+  { icon: '🐛', title: '病毒扫描完成', text: '共发现 999 个恶意程序正在吞噬您的手机！' },
+  { icon: '📱', title: '内存不足', text: '您的手机存储空间已满，系统即将崩溃！' },
+  { icon: '🔒', title: '安全警报', text: '有人正在远程控制您的手机摄像头！' },
+  { icon: '💣', title: '警告！', text: '您已非法访问本系统，行为已被记录！' },
+  { icon: '🚨', title: '紧急通知', text: '请立即停止操作，否则手机将自动格式化！' },
+  { icon: '☠️', title: '致命错误', text: '系统检测到严重错误，正在尝试修复...' },
+  { icon: '⚡', title: '电力警告', text: '您的手机电量正在以每秒10%的速度流失！' },
+];
+
+const funnyMessages = [
+  '哈哈！被骗了吧！',
+  '这只是一个恶作剧哦~',
+  '不过你的反应真可爱！',
+  '别生气，说明你很关心你的手机 😂',
+  '你真是个老实人呢~',
+  '恭喜你获得了【容易被吓到】成就！',
+  '下次记得不要随便点链接哦~',
+  '对方：我再也不相信任何链接了 😭',
+];
+
+let prankCount = 0;
+let prankInterval = null;
+let funnyIndex = 0;
+
+function vibrate(pattern) {
+  if (navigator.vibrate) {
+    navigator.vibrate(pattern);
+  }
+}
+
+function showWarning(icon, text, sub) {
+  const warning = document.getElementById('warning');
+  document.querySelector('.warning-icon').textContent = icon;
+  document.getElementById('warningText').textContent = text;
+  const subEl = document.getElementById('warningSub');
+  subEl.textContent = sub || '';
+  subEl.style.display = sub ? 'block' : 'none';
+  warning.classList.add('show');
+  document.getElementById('mainContainer').classList.add('shake');
+}
+
+function hideWarning() {
+  document.getElementById('warning').classList.remove('show');
+  document.getElementById('mainContainer').classList.remove('shake');
+}
+
+function showPopup(title, text, onClose) {
+  const overlay = document.createElement('div');
+  overlay.className = 'popup-overlay';
+  overlay.innerHTML = `
+    <div class="popup-box">
+      <h2>${title}</h2>
+      <p>${text}</p>
+      <button>我知道了</button>
+    </div>
+  `;
+  overlay.querySelector('button').onclick = () => {
+    overlay.remove();
+    if (onClose) onClose();
+  };
+  document.body.appendChild(overlay);
+}
+
+function showFinalPrank() {
+  const warning = document.getElementById('warning');
+  warning.classList.add('show');
+  document.querySelector('.warning-icon').textContent = '💀';
+  document.getElementById('warningText').innerHTML = '手机已被锁定<br>30秒后自动格式化！';
+  document.getElementById('warningSub').innerHTML = '<span class="countdown" id="countdown">30</span>';
+  
+  vibrate([100, 50, 100, 50, 300]);
+
+  let count = 30;
+  const timer = setInterval(() => {
+    count--;
+    const cd = document.getElementById('countdown');
+    if (cd) {
+      cd.textContent = count;
+      vibrate(500);
+    }
+    if (count <= 0) {
+      clearInterval(timer);
+      warning.classList.remove('show');
+      document.getElementById('mainContainer').classList.remove('shake');
+      
+      setTimeout(() => {
+        showPrankResult();
+      }, 500);
+    }
+  }, 1000);
+}
+
+function showPrankResult() {
+  showPopup('🎉 恶作剧完成！', funnyMessages[funnyIndex % funnyMessages.length], () => {
+    funnyIndex++;
+    if (funnyIndex < funnyMessages.length) {
+      setTimeout(() => showPrankResult(), 300);
+    } else {
+      setTimeout(() => {
+        showPopup('👻 再来一次？', '点击按钮，让你的朋友也感受一下！', () => {
+          resetPage();
+        });
+      }, 500);
+    }
+  });
+}
+
+function resetPage() {
+  funnyIndex = 0;
+  document.getElementById('mainContainer').style.display = 'flex';
+}
+
+function startPrank() {
+  vibrate([200, 100, 200, 100, 500]);
+  
+  document.getElementById('mainContainer').style.display = 'none';
+  
+  let delay = 500;
+  prankMessages.forEach((msg, index) => {
+    setTimeout(() => {
+      showWarning(msg.icon, msg.text, '');
+      vibrate([100, 50, 100]);
+      
+      const clickHandler = () => {
+        hideWarning();
+        vibrate(50);
+        document.removeEventListener('click', clickHandler);
+      };
+      document.addEventListener('click', clickHandler);
+      document.addEventListener('touchstart', clickHandler);
+      
+      setTimeout(() => {
+        document.removeEventListener('click', clickHandler);
+        document.removeEventListener('touchstart', clickHandler);
+        hideWarning();
+      }, 3500);
+    }, delay);
+    delay += 4000;
+  });
+  
+  setTimeout(() => {
+    showFinalPrank();
+  }, delay + 500);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    vibrate([300, 100, 300]);
+  }
+});
+</script>
+</body>
+</html>
